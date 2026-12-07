@@ -1,0 +1,15 @@
+{
+  "name": "cloudflare-analysis",
+  "version": "1.0.0",
+  "description": "Cloudflare Workers platform for cloud drive and video link parsing (inspired by YunX)",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test test/*.test.js"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
