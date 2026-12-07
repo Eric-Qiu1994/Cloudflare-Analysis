@@ -199,3 +199,80 @@ test('POST /api/parse parses Bilibili and Douyin video links', async () => {
     }
   );
 });
+
+test('POST /api/parse parses Quark and Aliyun Drive shares with env secrets', async () => {
+  const missingQuark = await worker.fetch(
+    new Request('https://worker.local/api/parse', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ input: 'https://pan.quark.cn/s/abc123' }),
+    }),
+    {}
+  );
+  assert.equal(missingQuark.status, 502);
+
+  await withMockFetch(
+    async (url) => {
+      if (url.includes('/share/sharepage/token')) {
+        return new Response(JSON.stringify({ code: 0, data: { stoken: 'stk_1' } }));
+      }
+      if (url.includes('/share/sharepage/detail')) {
+        return new Response(
+          JSON.stringify({
+            code: 0,
+            data: { list: [{ file: true, fid: 'f1', share_fid_token: 'ft1', file_name: 'quark.zip', size: 1024 }] },
+          })
+        );
+      }
+      if (url.includes('/share/sharepage/save')) {
+        return new Response(JSON.stringify({ code: 0, data: { save_as: { save_as_top_fids: ['saved_1'] } } }));
+      }
+      if (url.includes('/file/download')) {
+        return new Response(JSON.stringify({ code: 0, data: [{ download_url: 'https://dl-pc.quark.cn/quark.zip' }] }));
+      }
+      if (url.includes('/file/delete')) {
+        return new Response(JSON.stringify({ code: 0 }));
+      }
+      if (url.includes('auth.aliyundrive.com/v2/account/token')) {
+        return new Response(JSON.stringify({ access_token: 'ali_acc' }));
+      }
+      if (url.includes('/v2/share_link/get_share_token')) {
+        return new Response(JSON.stringify({ share_token: 'ali_stk' }));
+      }
+      if (url.includes('/adrive/v2/file/list_by_share')) {
+        return new Response(JSON.stringify({ items: [{ type: 'file', file_id: 'af1', name: 'ali.mp4', size: 4096 }] }));
+      }
+      if (url.includes('/v2/file/get_share_link_download_url')) {
+        return new Response(JSON.stringify({ download_url: 'https://cn-beijing-data.aliyundrive.net/ali.mp4' }));
+      }
+      throw new Error(`Unexpected URL: ${url}`);
+    },
+    async () => {
+      const qRes = await worker.fetch(
+        new Request('https://worker.local/api/parse', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ input: 'https://pan.quark.cn/s/abc123' }),
+        }),
+        { QUARK_COOKIE: 'k=v' }
+      );
+      const qJson = await qRes.json();
+      assert.equal(qJson.ok, true);
+      assert.equal(qJson.data.platform, 'quark');
+      assert.equal(qJson.data.downloadUrl, 'https://dl-pc.quark.cn/quark.zip');
+
+      const aRes = await worker.fetch(
+        new Request('https://worker.local/api/parse', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ input: 'https://www.alipan.com/s/shareXYZ' }),
+        }),
+        { ALIYUN_REFRESH_TOKEN: 'rt_123' }
+      );
+      const aJson = await aRes.json();
+      assert.equal(aJson.ok, true);
+      assert.equal(aJson.data.platform, 'aliyun');
+      assert.equal(aJson.data.downloadUrl, 'https://cn-beijing-data.aliyundrive.net/ali.mp4');
+    }
+  );
+});

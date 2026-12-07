@@ -3,9 +3,10 @@ import { renderHtml } from './ui.js';
 import { extractShareInput } from './utils/extract.js';
 import { UA_DESKTOP, isSafePublicUrl, jsonResponse } from './utils/http.js';
 
-async function handleParse(request) {
+async function handleParse(request, env = {}) {
   let rawInput = '';
   let explicitPwd = '';
+  let options = {};
 
   if (request.method === 'GET') {
     const reqUrl = new URL(request.url);
@@ -20,6 +21,7 @@ async function handleParse(request) {
     }
     rawInput = body?.input || body?.url || '';
     explicitPwd = body?.pwd || '';
+    options = { cookie: body?.cookie, aliyunToken: body?.aliyunToken };
   }
 
   const { url, pwd } = extractShareInput(rawInput, explicitPwd);
@@ -28,14 +30,14 @@ async function handleParse(request) {
   }
 
   try {
-    const data = await parseLink(url, pwd);
+    const data = await parseLink(url, pwd, env, options);
     return jsonResponse({ ok: true, data });
   } catch (err) {
     return jsonResponse({ ok: false, error: err?.message || '解析失败' }, 502);
   }
 }
 
-async function handleProxy(request) {
+async function handleProxy(request, env = {}) {
   const reqUrl = new URL(request.url);
   const target = reqUrl.searchParams.get('url') || '';
   if (!isSafePublicUrl(target)) {
@@ -49,6 +51,12 @@ async function handleProxy(request) {
   const referer = reqUrl.searchParams.get('referer');
   if (referer && isSafePublicUrl(referer)) {
     headers.set('Referer', referer);
+  }
+
+  // Keep QUARK_COOKIE server-side when proxying Quark CDN downloads
+  const targetHost = new URL(target).hostname;
+  if (/(?:^|\.)quark\.cn$/i.test(targetHost) && env.QUARK_COOKIE) {
+    headers.set('Cookie', env.QUARK_COOKIE);
   }
 
   const upstream = await fetch(target, { headers, redirect: 'follow' });
@@ -71,7 +79,7 @@ async function handleProxy(request) {
 }
 
 export default {
-  async fetch(request) {
+  async fetch(request, env = {}) {
     if (request.method === 'OPTIONS') {
       return new Response(null, {
         status: 204,
@@ -96,11 +104,11 @@ export default {
     }
 
     if ((request.method === 'GET' || request.method === 'POST') && pathname === '/api/parse') {
-      return handleParse(request);
+      return handleParse(request, env);
     }
 
     if (request.method === 'GET' && pathname === '/api/proxy') {
-      return handleProxy(request);
+      return handleProxy(request, env);
     }
 
     return jsonResponse({ ok: false, error: 'Not Found' }, 404);

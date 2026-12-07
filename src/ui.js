@@ -123,6 +123,8 @@ export function renderHtml() {
       <div class="tags">
         <span class="tag">蓝奏云</span>
         <span class="tag">123 云盘</span>
+        <span class="tag">夸克网盘</span>
+        <span class="tag">阿里云盘</span>
         <span class="tag">哔哩哔哩</span>
         <span class="tag">抖音</span>
         <span class="tag">通用直链 / OpenGraph</span>

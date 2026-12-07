@@ -8,9 +8,28 @@
 | --- | --- | --- |
 | 蓝奏云 (`lanzou*.com`) | 网盘 | 支持公开分享直链解析与提取码自动识别 |
 | 123 云盘 (`123pan.com` 等) | 网盘 | 支持公开单文件直链与目录列表解析 |
+| 夸克网盘 (`pan.quark.cn`) | 网盘 | 需配置 `QUARK_COOKIE` 环境变量（支持单文件直链与目录列表） |
+| 阿里云盘 (`alipan.com` / `aliyundrive.com`) | 网盘 | 需配置 `ALIYUN_REFRESH_TOKEN` 环境变量（支持单文件直链与目录列表） |
 | 哔哩哔哩 (`bilibili.com`, `b23.tv`) | 视频 | 支持短链还原与公开 MP4 播放直链解析 |
 | 抖音 (`douyin.com`, `v.douyin.com`) | 视频 | 支持短链还原与公开无水印视频链接提取 |
 | 通用直链 / OpenGraph | 媒体 | 支持直链媒体及 `og:video` 页面解析 |
+
+## 环境变量配置（夸克网盘 / 阿里云盘）
+
+夸克网盘与阿里云盘需要账号凭证才能获取直链，请通过 **Cloudflare Secrets** 配置（切勿将个人凭证写入代码仓库）：
+
+- `QUARK_COOKIE`：登录 [pan.quark.cn](https://pan.quark.cn) 后，从浏览器开发者工具请求头中复制的完整 `Cookie`。
+- `ALIYUN_REFRESH_TOKEN`：登录 [alipan.com](https://www.alipan.com) 后，从浏览器 `LocalStorage -> token -> refresh_token` 中获取。
+
+**配置方式**：
+- **Wrangler CLI**：
+  ```bash
+  npx wrangler secret put QUARK_COOKIE
+  npx wrangler secret put ALIYUN_REFRESH_TOKEN
+  ```
+- **Cloudflare Dashboard**：进入 **Workers & Pages → cloudflare-analysis → Settings → Variables and Secrets → Add**，选择 **Secret** 类型添加对应变量并重新部署。
+
+---
 
 ## 本地开发与测试
 
